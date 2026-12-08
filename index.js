@@ -1,6 +1,17 @@
 import { Client, GatewayIntentBits } from "discord.js";
+import { db_connect } from "./db/db_connect.js";
+import express from "express";
+import { urlRouter } from "./routes/Url.js";
+
 import { config } from "dotenv";
+
 config();
+const PORT = process.env.PORT;
+app.use(express.json());
+app.use("/short-url", urlRouter);
+
+db_connect("send mongodb uri");
+
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
@@ -24,3 +35,7 @@ client.on("interactionCreate", (interaction) => {
   interaction.reply("pong");
 });
 client.login(process.env.CLIENT_TOKEN);
+
+app.listen(PORT, () => {
+  console.log(`server is up and running on PORT: ${PORT}`);
+});
