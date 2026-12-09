@@ -16,4 +16,5 @@ const urlSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-module.exports = mongoose.model("Url", urlSchema);
+const Url = mongoose.model("Url", urlSchema);
+export default Url;

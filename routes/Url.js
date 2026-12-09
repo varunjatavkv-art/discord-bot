@@ -1,12 +1,11 @@
 import { Router } from "express";
-import { config } from "dotenv";
 import Url from "../models/Url.js";
-
-config();
-const PORT = process.env.PORT;
-// Route 1: Generate a new short URL
+import { createShortUrl } from "../services/urlService.js";
+import { BASE_URL } from "../index.js";
 
 const route = Router();
+// let PORT = PORT || 8000;
+// let BASE_URL = BASE_URL || `http://localhost:${PORT}`;
 
 route.post("/shorten", async (req, res) => {
   const { url } = req.body;
@@ -14,25 +13,21 @@ route.post("/shorten", async (req, res) => {
     return res.status(400).json({ error: "URL is required" });
   }
 
-  const shortId = nanoid(8); // Generates an 8-character ID
-  await Url.create({
-    shortId,
-    redirectURL: url,
-    visitHistory: [],
-  });
-
-  return res.status(201).json({
-    shortUrl: `http://localhost:${PORT}/${shortId}`,
-  });
+  try {
+    const { shortId, shortUrl } = await createShortUrl(url, BASE_URL);
+    return res.status(201).json({ shortId, shortUrl });
+  } catch {
+    return res.status(400).json({ error: "Invalid URL" });
+  }
 });
 
-// Route 2: Redirect short URL to original URL
 route.get("/:shortId", async (req, res) => {
   const { shortId } = req.params;
 
   const entry = await Url.findOneAndUpdate(
     { shortId },
     { $push: { visitHistory: { timestamp: Date.now() } } },
+    { returnDocument: "after" },
   );
 
   if (!entry) {
